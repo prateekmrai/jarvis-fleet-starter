@@ -1,0 +1,13 @@
+# Runtime state — these are created by run_demo.py / the agents at runtime.
+# They're plain files you can inspect, but they don't belong in version control.
+/inbox/
+/status/
+/artifacts/
+/memory/notes/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

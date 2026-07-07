@@ -1,0 +1,9 @@
+# This starter repo runs on the Python 3.12 STANDARD LIBRARY ONLY.
+# There are no runtime dependencies — that's deliberate: a zero-dependency repo
+# clones and runs anywhere, offline, with no API key (guide's whole ethos).
+#
+# The only optional dev tool is pytest, to run the test suite:
+pytest>=8.0
+#
+# When you do the model swap in model.py, you'll add your provider's SDK here
+# (e.g. `anthropic`, or `ollama` for a local model). Until then: nothing.

@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Build a Multi-Agent AI System — A Full, Free Build-Along</title>
+<meta name="description" content="A complete, no-gatekeeping walkthrough of building a personal fleet of AI agents that plan their own work, build it, and review each other before anything ships — solo, on one machine. Free, no part 2, no paywall.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Build a Multi-Agent AI System — A Full, Free Build-Along">
+<meta property="og:description" content="A complete, no-gatekeeping walkthrough of building a personal fleet of AI agents that plan their own work, build it, and review each other before anything ships — solo, on one machine. Free, no part 2, no paywall.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Build a Multi-Agent AI System — A Full, Free Build-Along">
+<meta name="twitter:description" content="A complete, no-gatekeeping walkthrough of building a personal fleet of AI agents that plan their own work, build it, and review each other before anything ships — solo, on one machine. Free, no part 2, no paywall.">
+<meta name="theme-color" content="#0F172A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F172A; --fg:#F8FAFC; --muted-fg:#94A3B8; --muted:#161F33;
+  --card:#131C30; --border:#26324A; --accent:#22C55E; --accent-fg:#04140A;
+  --primary:#1E293B; --code-bg:#0B1220; --maxw:720px;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);
+  font-size:18px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* progress bar */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:1000;transition:width .1s linear}
+
+/* sticky header capture */
+.topbar{position:sticky;top:0;z-index:900;background:rgba(15,23,42,.82);
+  backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:var(--maxw);margin:0 auto;padding:.7rem 1.25rem;
+  display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.brand{font-family:var(--mono);font-weight:600;font-size:.95rem;letter-spacing:-.02em;color:var(--fg)}
+.brand span{color:var(--accent)}
+.mini-form{display:flex;gap:.4rem}
+.mini-form input{background:var(--code-bg);border:1px solid var(--border);color:var(--fg);
+  border-radius:8px;padding:.5rem .7rem;font-family:var(--sans);font-size:.85rem;width:190px}
+.mini-form input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:8px;
+  padding:.55rem .95rem;font-family:var(--mono);font-weight:600;font-size:.85rem;
+  cursor:pointer;transition:filter .2s ease,transform .05s ease;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+@media(max-width:620px){.mini-form{display:none}}
+
+/* hero */
+.hero{max-width:var(--maxw);margin:0 auto;padding:4.5rem 1.25rem 2rem}
+.eyebrow{font-family:var(--mono);color:var(--accent);font-size:.8rem;letter-spacing:.06em;
+  text-transform:uppercase;margin:0 0 1rem}
+.hero h1{font-family:var(--mono);font-weight:700;font-size:clamp(2rem,5.5vw,3.1rem);
+  line-height:1.1;letter-spacing:-.03em;margin:0 0 1.1rem}
+.hero .sub{font-size:1.15rem;color:var(--muted-fg);margin:0 0 1.8rem;max-width:60ch}
+.hero .hook{border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1.15rem;
+  font-size:1.08rem;color:var(--fg);margin:0 0 2rem;max-width:62ch}
+.capture{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:1.4rem;max-width:520px}
+.capture form{display:flex;gap:.55rem;margin:.5rem 0 .6rem}
+.capture input{flex:1;background:var(--code-bg);border:1px solid var(--border);color:var(--fg);
+  border-radius:9px;padding:.7rem .85rem;font-family:var(--sans);font-size:1rem;min-width:0}
+.capture input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.capture .label{font-family:var(--mono);font-weight:600;font-size:.95rem;margin:0 0 .2rem}
+.capture .fine{color:var(--muted-fg);font-size:.82rem;margin:.1rem 0 0}
+.meta-row{display:flex;flex-wrap:wrap;gap:1.1rem;margin:1.6rem 0 0;color:var(--muted-fg);
+  font-family:var(--mono);font-size:.8rem}
+.meta-row b{color:var(--fg);font-weight:600}
+
+.divider{max-width:var(--maxw);margin:2.5rem auto;border:0;border-top:1px solid var(--border)}
+
+/* layout: article + toc */
+.wrap{max-width:980px;margin:0 auto;padding:0 1.25rem;display:grid;
+  grid-template-columns:1fr;gap:2rem}
+@media(min-width:1040px){.wrap{grid-template-columns:minmax(0,var(--maxw)) 210px;
+  justify-content:center;gap:3rem}}
+.toc{position:sticky;top:5rem;align-self:start;font-size:.82rem;max-height:calc(100dvh - 7rem);
+  overflow:auto;order:2}
+.toc-title{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted-fg);font-size:.72rem;margin:0 0 .6rem}
+.toc ol{list-style:none;padding:0;margin:0;counter-reset:t}
+.toc li{margin:0 0 .35rem;line-height:1.35}
+.toc a{color:var(--muted-fg)}
+.toc a:hover,.toc a.active{color:var(--accent);text-decoration:none}
+@media(max-width:1039px){.toc{display:none}}
+
+/* article typography */
+article{order:1;min-width:0}
+article h2{font-family:var(--mono);font-weight:700;font-size:1.55rem;line-height:1.2;
+  letter-spacing:-.02em;margin:3rem 0 1rem;scroll-margin-top:5rem;padding-top:.4rem}
+article h3{font-family:var(--mono);font-weight:600;font-size:1.15rem;margin:2rem 0 .8rem;color:var(--fg)}
+article p{margin:0 0 1.2rem;max-width:70ch}
+article ul,article ol{max-width:70ch;padding-left:1.3rem;margin:0 0 1.2rem}
+article li{margin:0 0 .5rem}
+article strong{color:#fff;font-weight:600}
+article em{color:var(--fg)}
+article hr{border:0;border-top:1px solid var(--border);margin:2.5rem 0}
+article a{text-decoration:underline;text-underline-offset:2px}
+
+/* code */
+article code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);
+  border:1px solid var(--border);border-radius:5px;padding:.1em .4em}
+article pre{background:var(--code-bg);border:1px solid var(--border);border-radius:12px;
+  padding:1.1rem 1.2rem;overflow-x:auto;margin:0 0 1.5rem;line-height:1.55}
+article pre code{background:none;border:0;padding:0;font-size:.84rem;color:#CBD5E1}
+
+/* generic blockquote */
+article blockquote{border-left:3px solid var(--border);margin:0 0 1.4rem;padding:.3rem 0 .3rem 1.2rem;
+  color:var(--muted-fg)}
+article blockquote p{margin:0 0 .7rem}
+
+/* honesty card (pros/cons beat) */
+.honesty-card{background:var(--muted);border:1px solid var(--border)!important;border-left:3px solid var(--accent)!important;
+  border-radius:12px;padding:1.2rem 1.4rem!important;margin:0 0 1.6rem!important;color:var(--fg)!important}
+
+/* capture + CTA cards rendered from guide blockquotes */
+.cta-card{border-radius:14px;padding:1.5rem 1.6rem!important;margin:2rem 0!important;border:1px solid var(--border)!important}
+.cta-card p{margin:0 0 .7rem}
+.cta-capture{background:var(--card);border-left:3px solid var(--accent)!important}
+.cta-primary{background:linear-gradient(180deg,#132a1c,#0f2418);border:1px solid #1f6b3f!important}
+.cta-primary strong{color:#fff}
+
+/* footer */
+footer{max-width:var(--maxw);margin:3rem auto 0;padding:2.5rem 1.25rem 4rem;
+  border-top:1px solid var(--border);color:var(--muted-fg);font-size:.9rem}
+footer .free{font-family:var(--mono);color:var(--accent);font-size:.8rem;letter-spacing:.05em;
+  text-transform:uppercase;margin:0 0 .8rem}
+::selection{background:var(--accent);color:var(--accent-fg)}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">build<span>/</span>fleet</div>
+    <form class="mini-form" method="post" action="#subscribe" onsubmit="return capture(event)">
+      <input type="email" name="email" placeholder="you@email.com" aria-label="Email address" required>
+      <button class="btn" type="submit">Get the repo</button>
+    </form>
+  </div>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">Free build-along &middot; no gatekeeping</p>
+  <h1>How to build a multi-agent AI system</h1>
+  <p class="sub">A complete walkthrough of a personal fleet of AI agents that plan their own work, build it, and review each other before anything ships &mdash; solo, on one machine.</p>
+  <p class="hook">Most “AI agent” content is a slide deck with a diagram. This is the actual system: the crash that ate a session, the 3am restart loop, the one guardrail I had to add after an agent did something I never asked it to do. If you want the polished version, this isn’t it. If you want to actually build one, keep reading.</p>
+
+  <div class="capture" id="subscribe">
+    <p class="label">Want the code, not just the read?</p>
+    <p class="fine">Get the working starter repo + a one-page architecture cheat-sheet. Drop your email and I&rsquo;ll send both, plus a note when the video build-along goes live.</p>
+    <form method="post" action="#" onsubmit="return capture(event)">
+      <input type="email" name="email" placeholder="you@email.com" aria-label="Email address" required>
+      <button class="btn" type="submit">Send me the repo &rarr;</button>
+    </form>
+    <p class="fine">No spam. The guide below is free and complete either way.</p>
+  </div>
+
+  <div class="meta-row">
+    <span><b>9,406</b> words</span>
+    <span><b>43</b> min read</span>
+    <span><b>0</b> paywalls</span>
+    <span>Full source included</span>
+  </div>
+</section>
+
+<hr class="divider">
+
+<div class="wrap">
+  <nav class="toc" aria-label="Table of contents">
+    <p class="toc-title">Contents</p>
+    <ol>
+      <li><a href="#1-the-reframe-agents-vs-assistants">1. The reframe: agents vs. assistants</a></li>
+      <li><a href="#2-the-mental-model-the-five-stage-loop">2. The mental model: the five-stage loop</a></li>
+      <li><a href="#3-stack-choices-and-the-myth-bust-on-model-selection">3. Stack choices, and the myth-bust on model selection</a></li>
+      <li><a href="#4-build-part-1-the-capture-layer">4. Build Part 1 — The capture layer</a></li>
+      <li><a href="#5-build-part-2-the-classifier-your-first-real-agent-end-to-end">5. Build Part 2 — The classifier (your first real agent, end to end)</a></li>
+      <li><a href="#6-build-part-3-the-planner">6. Build Part 3 — The planner</a></li>
+      <li><a href="#7-build-part-4-the-buildercritic-pair-the-adversarial-review-pattern">7. Build Part 4 — The builder/critic pair (the adversarial review pattern)</a></li>
+      <li><a href="#8-build-part-5-the-orchestrator">8. Build Part 5 — The orchestrator</a></li>
+      <li><a href="#9-build-part-6-observability-give-the-fleet-a-dashboard">9. Build Part 6 — Observability: give the fleet a dashboard</a></li>
+      <li><a href="#10-build-part-7-the-always-on-layer-watchdogs-and-self-healing">10. Build Part 7 — The always-on layer: watchdogs and self-healing</a></li>
+      <li><a href="#11-build-part-8-memory-and-recall-how-the-fleet-remembers">11. Build Part 8 — Memory and recall: how the fleet remembers</a></li>
+      <li><a href="#12-build-part-9-the-specialist-library-experts-on-demand-without-bloating-the-core">12. Build Part 9 — The specialist library: experts on demand without bloating the core</a></li>
+      <li><a href="#13-build-part-10-giving-it-a-voice-notifications-and-a-chat-interface">13. Build Part 10 — Giving it a voice: notifications and a chat interface</a></li>
+      <li><a href="#14-hardening-and-guardrails-the-answer-vs-act-line">14. Hardening and guardrails: the &quot;answer vs. act&quot; line</a></li>
+      <li><a href="#15-what-breaks-in-practice-a-debugging-lessons-section">15. What breaks in practice: a debugging-lessons section</a></li>
+      <li><a href="#16-where-to-go-from-here-the-scaling-frame">16. Where to go from here: the scaling frame</a></li>
+      <li><a href="#17-recap-and-where-to-go-if-you-want-to-build-this-with-feedback">17. Recap, and where to go if you want to build this with feedback</a></li>
+      <li><a href="#18-appendix">18. Appendix</a></li>
+    </ol>
+  </nav>
+  <article>
+    <h2 id="1-the-reframe-agents-vs-assistants">1. The reframe: agents vs. assistants</h2>
+<p>Start here, because the word "agent" has been marketed into meaninglessness.</p>
+<p>When most content says "AI agent," it means one chatbot call with a fancier prompt. You type something, a model answers, and maybe it calls one tool along the way. That's an <em>assistant</em>. It's useful, but it's a single point of contact doing a single thing, and it forgets everything the moment you close the tab.</p>
+<p>A <em>fleet</em> is different in kind, not degree. A fleet is a small society of narrow specialists plus one coordinator, where each member has a defined job and a defined handoff. No single agent tries to be smart at everything. One captures ideas. One decides what kind of thing each idea is. One plans. One builds. One reviews the builder's work and is allowed to reject it. A coordinator moves work between them. The intelligence isn't in any one agent being brilliant — it's in the <em>structure</em>: narrow jobs, clear handoffs, and a review step that catches the mistakes the builder can't see in its own work.</p>
+<p>This matters because it's counterintuitive. Your instinct will be to build one big smart agent that does everything. That agent will be mediocre at all of it and impossible to debug, because when it produces a bad result you won't know which part of its reasoning failed. Five narrow agents are individually dumber and collectively far more reliable, because each one is small enough to test, and failures are localized — when something's wrong, you know exactly which agent to look at.</p>
+<p>A few terms you'll see throughout, defined plainly so nothing later depends on jargon:</p>
+<ul>
+<li><strong>Agent</strong> — a model plus a narrow job plus the tools to do it. "Classify this note" is an agent's whole world.</li>
+<li><strong>Daemon</strong> — a program that runs continuously in the background, not one you launch and wait on. The always-on parts of a fleet are daemons.</li>
+<li><strong>Subagent</strong> — an agent spawned by another agent to handle one piece of a larger job, then report back.</li>
+<li><strong>Orchestrator</strong> — the coordinator; the agent (or plain script) that decides who does what and in what order.</li>
+<li><strong>Watchdog</strong> — a small daemon whose only job is to check that the other daemons are still alive and restart them if not.</li>
+</ul>
+<p>That's the whole vocabulary. If you understand those five words, everything that follows is just wiring them together.</p>
+<hr />
+<h2 id="2-the-mental-model-the-five-stage-loop">2. The mental model: the five-stage loop</h2>
+<p>Before any code, the shape. Every useful thing my fleet does runs through the same five stages, and the example fleet you'll build here does too:</p>
+<p><strong>capture → classify → plan → build → observe</strong></p>
+<p>It's a loop, not a pipeline — the output of "observe" feeds the next "capture." Each stage exists because something specific breaks if you skip it. That's the important part, so let me give you the failure mode for each, because the failure modes are what convince you the stage is load-bearing:</p>
+<p><strong>Capture.</strong> A dumb, fast place for raw input to land — a note, a dropped link, a half-formed idea — <em>before</em> anything processes it. Skip this and your ideas die in a chat window. You'll think of something useful, have no frictionless place to put it, and it's gone by evening. The capture layer has exactly one job: catch things instantly with zero thinking required. The moment capture requires effort, you stop using the whole system.</p>
+<p><strong>Classify.</strong> Something has to decide what <em>kind</em> of thing each captured item is — a research question, a task to do now, a someday-maybe, noise to discard. Skip this and everything becomes equally urgent, which means nothing is, and your capture pile becomes a graveyard you're afraid to open. Classification is triage; without it the system has intake but no metabolism.</p>
+<p><strong>Plan.</strong> Turning a classified item into a concrete plan — goal, approach, steps, open questions — <em>before</em> building. Skip this and you get scope creep: the build wanders, because nobody decided up front what "done" means. The plan is a contract with your future self about what you're actually making.</p>
+<p><strong>Build.</strong> The actual work — writing the code, drafting the content, producing the artifact. This is the stage everyone starts with and thinks is the whole thing. It's one-fifth of the thing.</p>
+<p><strong>Observe.</strong> Every agent leaves a trace of what it did, and something surfaces those traces so you can see what ran, what's stuck, and what failed. Skip this and you find out something's been broken for a week — silently producing garbage or silently not running at all — because nothing was watching. Observability is how the system tells you the truth about itself instead of failing quietly.</p>
+<p>Read those five again and notice: only one of them ("build") is the part people teach. The other four are the difference between a demo and a system. We'll build all five.</p>
+<p>The worked example for the rest of this guide is a <strong>content-ops fleet</strong> — a system that captures ideas, researches them, drafts content from them, and reviews its own drafts before you see them. It's a clean, honest example: same architecture as anything else you'd build, nothing exotic, and every pattern transfers directly to whatever domain you actually care about. (My real fleet does other things with the same skeleton. The skeleton is the point.)</p>
+<hr />
+<h2 id="3-stack-choices-and-the-myth-bust-on-model-selection">3. Stack choices, and the myth-bust on model selection</h2>
+<p>"You need the biggest, most expensive frontier model for everything." This is false, and believing it will make your fleet slow and costly for no benefit.</p>
+<p>Here's the framework that actually matters, and it has nothing to do with which model is "best." <strong>Route by stakes, not by hype.</strong></p>
+<p>Think about the jobs in your fleet on two axes: how <em>often</em> the job runs, and how <em>bad</em> it is if the job gets it wrong.</p>
+<ul>
+<li><strong>High-volume, low-stakes</strong> work — classifying a note, formatting output, routing a request, tagging something. This runs constantly and a wrong answer is cheap to correct. Send it to a fast, cheap model. Increasingly this can be a <em>local</em> model running on your own machine, which means these calls cost you nothing and never leave your hardware. Your classifier might run hundreds of times a day; you do not want to pay frontier prices for it, and you don't need to — the task is easy.</li>
+<li><strong>Low-volume, high-stakes</strong> work — the final review before something ships, anything irreversible, anything where a confident-wrong answer causes real damage. This runs rarely and a mistake is expensive. Send it to the strongest model you have access to. Here you pay for judgment, and it's worth it precisely because you're not paying for it thousands of times.</li>
+</ul>
+<p>The mistake isn't picking the wrong model. The mistake is using <em>one</em> model for everything. Use your strongest model to classify notes and you're lighting money on fire for a task a small local model does fine. Use a cheap model for the final adversarial review and you've put your least capable reasoner in charge of your most important decision.</p>
+<p>So the "stack" isn't a single model choice — it's a <em>router</em>. A tiny piece of logic that looks at the job and sends it to the appropriate tier. In practice you'll end up with something like: a local model for the constant, cheap, low-stakes calls; a strong hosted model for the rare, high-stakes ones; and a rule that anything irreversible always goes to the top tier and, ideally, past a human. You don't need anything fancy to implement this — a function that takes a job type and returns a model name is enough to start. The discipline is the point, not the plumbing.</p>
+<p>One more practical note before we build: everything in this guide assumes you're running on one machine, solo, and want to keep costs near zero while you learn. That's why the low-stakes tier leans on a local model wherever it can. The numbers I'd quote for exact costs are illustrative anyway — they change constantly and they depend on your volume — so I'll teach the <em>routing principle</em> and let you plug in whatever models are current when you read this. The principle doesn't expire.</p>
+<p>With the mental model and the routing rule in hand, we can start building. In the next section we build the first, dumbest, most important layer: capture.</p>
+<hr />
+<h2 id="4-build-part-1-the-capture-layer">4. Build Part 1 — The capture layer</h2>
+<p>The first thing you build is the dumbest thing you build, and it has to stay that way.</p>
+<p>The capture layer is a place where raw input lands before anything touches it. A note you typed. A link you dropped. A one-line idea. That's it. The single rule that governs the entire design: <strong>capture must be frictionless, or you will stop using the whole system.</strong> Every second of friction here — a form to fill, a category to pick, a decision to make — is a second during which you'll decide it's not worth it and lose the idea. The metabolism can be smart. The mouth has to be dumb.</p>
+<p>Concretely, the simplest capture layer that works is a folder. Or a single append-only file. Or a queue. The mechanism doesn't matter; the <em>properties</em> do:</p>
+<ul>
+<li><strong>Instant.</strong> One action to add something. Ideally muscle memory.</li>
+<li><strong>Structureless.</strong> No required fields. You're catching a thought, not filing a tax return.</li>
+<li><strong>Durable.</strong> Once it's in, it can't silently vanish. Plain text on disk is perfect for this — it survives crashes, it's readable by anything, and you can look at it with your own eyes.</li>
+</ul>
+<p>Here's the whole thing as a pattern. A capture is just a small record dropped into an inbox:</p>
+<pre><code>inbox/
+  2026-01-14-093211.md
+  2026-01-14-101533.md
+</code></pre>
+<p>Each file is trivial:</p>
+<pre><code>---
+captured_at: 2026-01-14T09:32:11
+source: manual
+status: raw
+---
+Idea: a weekly digest that pulls the best threads I saved and summarizes them.
+</code></pre>
+<p>That <code>status: raw</code> field is the only cleverness, and it's not much — it's a flag that says "nothing has processed this yet." Everything downstream keys off it. The classifier looks for <code>status: raw</code>, does its job, and flips the status to something else. That single field is the handoff between stage one and stage two, and it's the pattern you'll reuse at every stage: <strong>a status field is how one agent tells the next agent "this is yours now."</strong></p>
+<p>Why not a database? You can use one. But for a personal fleet, plain files in a folder have properties a database doesn't: you can read them without a tool, diff them in version control, back them up by copying a directory, and debug them by literally opening the file. When your classifier misbehaves, being able to <code>cat</code> the exact input it choked on is worth more than any query interface. Start with files. Move to a database the day files actually hurt, which is later than you think.</p>
+<p>One honest failure mode to design against now: the capture layer filling with things that never get processed. If items land as <code>raw</code> and nothing picks them up, you've built a pile, not a pipeline. That's fine for an hour and fatal for a month. Which is exactly why the next thing we build is the classifier — the agent that gives the pile a metabolism.</p>
+<hr />
+<h2 id="5-build-part-2-the-classifier-your-first-real-agent-end-to-end">5. Build Part 2 — The classifier (your first real agent, end to end)</h2>
+<p>This is the first agent you build all the way through, and it's deliberately the smallest useful one. If you can build this, you can build every other agent in the fleet, because they're all this shape: read something, make one narrow decision, write the result, flip a status.</p>
+<p>The classifier's whole job: read a <code>raw</code> capture and decide what kind of thing it is. For the content-ops fleet, the categories are:</p>
+<ul>
+<li><strong>research</strong> — a question or topic that needs investigating before anything else</li>
+<li><strong>draft</strong> — something ready to be turned into content now</li>
+<li><strong>someday</strong> — a real idea, but not now</li>
+<li><strong>noise</strong> — discard it</li>
+</ul>
+<p>Four buckets. That's the entire decision. The reason it's this narrow is the whole philosophy in miniature: a narrow agent is a <em>testable</em> agent. You can write down every category, feed it examples, and check whether it routes them correctly. A "smart" agent that does classification <em>and</em> research <em>and</em> drafting can't be tested, because "did it do a good job" has no crisp answer. "Did it put this note in the right bucket" does.</p>
+<p><strong>The prompt is the program.</strong> For a classifier, the system prompt is the entire logic, and the discipline is to keep it narrow and explicit. In plain terms, it says:</p>
+<blockquote>
+<p>You are a classifier. You are given one captured note. Output exactly one of: <code>research</code>, <code>draft</code>, <code>someday</code>, <code>noise</code>. Do not explain. Do not add anything. If a note is a question or names a topic to look into, it's <code>research</code>. If it's a concrete thing to write with enough to start, it's <code>draft</code>. If it's a real idea with no urgency, it's <code>someday</code>. If it's a stray fragment, a duplicate, or something with no usable content, it's <code>noise</code>. When genuinely unsure between two, prefer the one that keeps the note alive (<code>someday</code> over <code>noise</code>, <code>research</code> over <code>draft</code>).</p>
+</blockquote>
+<p>Notice what that prompt does. It defines the output space exactly ("one of these four"), forbids editorializing ("do not explain" — you'd be surprised how much time an unconstrained model wastes narrating), and gives a tie-breaking rule so behavior is predictable at the edges. That last part matters more than it looks: <strong>an agent's behavior on the ambiguous cases is where it either earns trust or loses it.</strong> Define the edges or the model will define them for you, differently each time.</p>
+<p>The code around the prompt is thin:</p>
+<pre><code class="language-python">def classify(note_text):
+    result = model_call(
+        system=CLASSIFIER_SYSTEM_PROMPT,
+        user=note_text,
+        model=route(&quot;classify&quot;),   # low-stakes tier — cheap/local
+    )
+    label = result.strip().lower()
+    if label not in {&quot;research&quot;, &quot;draft&quot;, &quot;someday&quot;, &quot;noise&quot;}:
+        return &quot;someday&quot;           # fail safe: never lose a note to a bad parse
+    return label
+</code></pre>
+<p>Two things in that snippet are load-bearing. First, <code>route("classify")</code> — this is the model router from section 3 doing its job; classification is high-volume and low-stakes, so it goes to the cheap tier, not your best model. Second, the fallback: if the model returns something outside the four allowed labels (it will, occasionally — a stray word, a formatting glitch), you don't crash and you don't guess wildly. You default to <code>someday</code>, the safe bucket that keeps the note alive for a human to catch later. <strong>Every agent needs a defined behavior for when the model returns garbage, and "keep the data alive" beats "throw an exception" almost every time.</strong></p>
+<p><strong>Test it before you trust it unattended.</strong> This is the step people skip and regret. Before you let the classifier run on autopilot, write down ten to twenty example notes where you know the right answer — including the nasty ones (a note that's half research and half draft, a one-word fragment, a duplicate). Run them through. Look at what it does on the ambiguous ones. This isn't formal unit testing yet (though it becomes that); it's you building a calibrated sense of where the agent is reliable and where it isn't. An agent you haven't watched handle edge cases is an agent you're trusting on faith, and faith doesn't survive contact with your actual inbox.</p>
+<p>When the classifier decides, it writes the label back onto the note and flips the status:</p>
+<pre><code>status: classified
+category: research
+</code></pre>
+<p>And now the note is waiting for whoever handles <code>research</code>. The pattern you just built — read, decide narrowly, write result, flip status, fail safe — is the template for the entire fleet. Everything else is variations on it.</p>
+<hr />
+<h2 id="6-build-part-3-the-planner">6. Build Part 3 — The planner</h2>
+<p>Now a classified note needs to become a plan before anyone builds anything. The planner takes a note tagged <code>research</code> or <code>draft</code> and produces a small, concrete plan: what's the goal, what's the approach, what are the steps, what are the open questions.</p>
+<p>Here's the discipline point that justifies the planner existing as a <em>separate</em> agent, and it's the single most violated rule in amateur fleets: <strong>a planner that's also allowed to build will skip planning under pressure.</strong> Give one agent the job of "plan this and then do it" and, exactly like a human under a deadline, it'll shortcut straight to doing — because building feels like progress and planning feels like overhead. Then it wanders, because it never actually committed to what "done" means. Separating the roles isn't bureaucracy; it's the only reliable way to guarantee the plan actually gets made. The planner's output is a plan and <em>nothing else</em>. It literally cannot build, because it isn't wired to.</p>
+<p>A plan for the content-ops fleet is small and structured:</p>
+<pre><code>---
+status: planned
+category: draft
+---
+# Plan: weekly digest of saved threads
+
+Goal: a 400-word weekly summary of my best saved threads, publishable as-is.
+
+Approach: pull the week's saved items, cluster by theme, summarize each cluster
+in 2-3 sentences, top-and-tail with an intro and a one-line signoff.
+
+Steps:
+1. Gather this week's saved items.
+2. Cluster into 3-5 themes.
+3. Draft each theme block.
+4. Assemble + intro + signoff.
+
+Open questions:
+- Fixed length or variable? (assume ~400 words unless told otherwise)
+- Include links inline or as a footer list? (assume footer)
+</code></pre>
+<p>Look at what that structure forces. <strong>Goal</strong> makes "done" definable — you can now check the final artifact against it. <strong>Approach</strong> commits to a method before work starts, so the builder isn't improvising strategy mid-task. <strong>Steps</strong> decompose the work into pieces small enough to execute and check individually. And <strong>open questions with assumed answers</strong> is the quietly brilliant part: the planner isn't allowed to stall on ambiguity, so it surfaces the ambiguity <em>and picks a sensible default</em>, flagged so a human can override. That's the same move a good employee makes — "here's what I'm assuming, correct me if I'm wrong" — and it keeps the fleet moving without pretending the ambiguity doesn't exist.</p>
+<p>The planner's prompt tells it exactly that: produce goal, approach, steps, and open questions; for each open question, state your assumed answer; do not begin the work; if the note is too thin to plan, say so and flip it back to <code>someday</code> rather than inventing a plan for nothing.</p>
+<p>That last clause is another fail-safe. Not every note deserves a plan. A planner that dutifully generates an elaborate plan for a garbage note has produced confident nonsense, which is worse than producing nothing. Giving it an explicit exit — "kick it back if there's nothing here" — is how you keep it honest. Same principle as the classifier's fallback: <strong>define what the agent does when the input doesn't deserve its best effort.</strong></p>
+<p>Plan in hand, status flipped to <code>planned</code>, the note is ready for the part everyone thinks is the whole job.</p>
+<hr />
+<h2 id="7-build-part-4-the-buildercritic-pair-the-adversarial-review-pattern">7. Build Part 4 — The builder/critic pair (the adversarial review pattern)</h2>
+<p>This is the most important section in the guide. If you take one pattern from this whole thing, take this one.</p>
+<p>The naive design is a single "builder" agent that takes a plan and produces the artifact. Draft the digest, write the code, make the thing. And it works — until it doesn't, silently, in a way you don't catch until it's already out in the world. Because here is the load-bearing fact about every model you will ever use:</p>
+<p><strong>Agents hallucinate. A builder cannot reliably catch its own mistakes, for the same reason you can't proofread your own writing well — the thing that generated the error also generated the blind spot that hides it.</strong></p>
+<p>The fix is not a better builder. The fix is a <em>second, separate agent whose only job is to review the builder's output adversarially, and who is allowed to reject it.</em> One builds. One tries to find what's wrong with what was built. They are different agents with different prompts, and the critic never builds — its entire existence is skepticism.</p>
+<blockquote class="honesty-card">
+<p><strong>What this actually costs you, honestly:</strong>
+- <strong>Pro:</strong> once it's running, it runs 24/7 for pennies — most of the heavy lifting is on a model that costs you nothing per call.
+- <strong>Pro:</strong> you stop doing the same manual task twice — the second time it happens, it becomes an agent.
+- <strong>Con:</strong> it <em>will</em> hallucinate a file path or a step you didn't ask for. Left unguarded, that's not a theoretical risk — it's a Tuesday.
+- <strong>Con:</strong> a long-running session <em>will</em> eventually crash or drift, and if you don't have a way to tell "it's actually stuck" from "it's actually done," you'll find out the hard way.</p>
+<p><strong>The reframe:</strong> the model doesn't make your fleet reliable. Your guardrails do — fail-closed defaults, a clear line between "answer" and "act," and something watching the watchers. That's what the rest of this guide actually teaches.</p>
+</blockquote>
+<p>Concretely: the builder takes the <code>planned</code> note and produces a draft. Then the critic gets the plan <em>and</em> the draft, and its prompt is pure adversary:</p>
+<blockquote>
+<p>You are a critic. You are given a plan and a draft that claims to fulfill it. Your job is to find what's wrong. Check: does the draft actually meet the goal in the plan? Did it do every step, or quietly skip one? Did it invent facts, sources, or details not supported by the input? Is anything confidently stated that isn't actually true? Output a verdict: <code>pass</code> or <code>block</code>. If <code>block</code>, list the specific problems. Default to <code>block</code> if you're unsure — a false pass is more expensive than a false block.</p>
+</blockquote>
+<p>That default-to-block rule is the critic's version of a fail-safe, and it's tuned in the expensive direction on purpose. A critic that waves things through when uncertain is worthless; you built it precisely to be paranoid. Make it paranoid.</p>
+<p>Here's the pattern in code, and notice the routing:</p>
+<pre><code class="language-python">def build_and_review(plan, source):
+    draft = model_call(BUILDER_PROMPT, plan + source, model=route(&quot;build&quot;))
+    verdict = model_call(
+        CRITIC_PROMPT,
+        f&quot;PLAN:\n{plan}\n\nDRAFT:\n{draft}&quot;,
+        model=route(&quot;review&quot;),   # high-stakes tier — your strongest model
+    )
+    if verdict.startswith(&quot;block&quot;):
+        return {&quot;status&quot;: &quot;needs_revision&quot;, &quot;draft&quot;: draft, &quot;notes&quot;: verdict}
+    return {&quot;status&quot;: &quot;ready&quot;, &quot;draft&quot;: draft}
+</code></pre>
+<p>The build call can go to a mid tier. The <em>review</em> call goes to your strongest model, because review is the high-stakes step from section 3 — this is the last line of defense before something you didn't check reaches you or the world. This is exactly the kind of low-volume, high-stakes work you pay for good judgment on.</p>
+<p>A concrete example of the critic earning its keep, from the content-ops fleet: the builder drafts the weekly digest and, to make a theme block read well, states that "three of this week's top threads were about local models." The critic checks that against the actual input, finds only <em>two</em> were, and blocks with "claim of 'three threads' unsupported — input shows two." The builder wasn't lying; it rounded a vibe into a number, which is exactly the kind of confident, plausible, wrong detail that sails past casual review and quietly erodes trust in everything the fleet produces. The critic exists to catch precisely that.</p>
+<p>When the critic blocks, you have a choice in how to wire the loop: send it back to the builder for a revision automatically (bounded — two or three tries, then escalate to a human, so you never get an infinite build-block-build loop), or park it for human review. For anything low-stakes, auto-revise. For anything that matters, park it and let a person make the call. Which brings up the deeper principle we'll return to in section 14: <strong>the fleet should be eager to <em>draft</em> and reluctant to <em>ship</em>.</strong></p>
+<hr />
+<h2 id="8-build-part-5-the-orchestrator">8. Build Part 5 — The orchestrator</h2>
+<p>You now have four agents — classifier, planner, builder, critic — plus a capture layer. Something has to move work between them for a multi-step job. That's the orchestrator.</p>
+<p>For a single note flowing through, you barely need one; the status flips do the coordinating (each agent picks up what's tagged for it). But for a real job — "produce this week's digest" — you need something that runs the chain deliberately: gather the inputs, spawn the researcher if needed, hand its output to the builder, hand that to the critic, and decide what happens based on the verdict. The orchestrator is that conductor.</p>
+<p>It can be an agent, but very often it's better as a plain script. This surprises people, so sit with it: <strong>not every coordinator needs to be intelligent.</strong> If the sequence of steps is known — research, then build, then review — a dumb script that calls each agent in order is more reliable than a smart agent deciding the order freshly each time, because the script can't get creative and skip a step. Use an intelligent orchestrator when the <em>path</em> genuinely varies (sometimes you research, sometimes you don't, and something has to decide which). Use a plain script when the path is fixed. Don't add intelligence where determinism serves better — intelligence is a liability wherever you don't need it, because it's one more thing that can improvise a mistake.</p>
+<p>Here's the single hardest-won lesson in this section, and it cost me real debugging time to learn: <strong>judge success by the artifact, never by the exit code.</strong></p>
+<p>A process can exit <code>0</code> — "success" — and have produced nothing, or produced garbage. A process can exit nonzero — "failure" — and have produced exactly the right file before some trivial cleanup step errored. If your orchestrator trusts the exit code, it will report triumphant success while the actual output is missing, and it will report failure while the work sits there finished. The exit code tells you whether the <em>program</em> ran. It tells you nothing about whether the <em>work</em> happened.</p>
+<p>So the orchestrator's success check is: does the artifact exist, and does it look right? Not "did the builder return 0."</p>
+<pre><code class="language-python">def run_digest_job():
+    inputs = gather_week()
+    plan = plan_note(inputs)
+    result = build_and_review(plan, inputs)
+    artifact = result.get(&quot;draft&quot;)
+    # success is defined by the artifact, not by any call &quot;returning cleanly&quot;
+    if not artifact or not looks_complete(artifact):
+        return escalate(&quot;digest job produced no usable draft&quot;)
+    save(artifact)
+    return &quot;done&quot;
+</code></pre>
+<p><code>looks_complete</code> is your own cheap sanity check — the draft is non-empty, it's roughly the right length, it has the sections the plan called for. It doesn't have to be clever. It has to exist, because "the call returned" and "the work is done" are different claims, and only one of them matters.</p>
+<hr />
+<h2 id="9-build-part-6-observability-give-the-fleet-a-dashboard">9. Build Part 6 — Observability: give the fleet a dashboard</h2>
+<p>Right now your fleet is a black box. It's doing things, but the only way to know what is to go read files. That's fine for five minutes and untenable for a running system. You need to <em>see</em> it. This is the "observe" stage, and it's the one that most separates a hobby project from something you actually trust to run without you.</p>
+<p>The principle is dead simple and you can build it from scratch in an afternoon: <strong>every agent writes a small status file when it runs, and a lightweight viewer reads those files and shows you the state of the world.</strong></p>
+<p>When an agent starts, it writes a heartbeat:</p>
+<pre><code>status/classifier.json
+{ &quot;agent&quot;: &quot;classifier&quot;, &quot;state&quot;: &quot;running&quot;, &quot;last_run&quot;: &quot;2026-01-14T10:15:33&quot;,
+  &quot;last_result&quot;: &quot;classified 4 notes&quot;, &quot;healthy&quot;: true }
+</code></pre>
+<p>That's it. Each agent drops one of these. A "dashboard" is then nothing more than a small local page or a single endpoint that reads every file in <code>status/</code> and renders it — a row per agent, green if healthy and recently seen, red if it errored or hasn't checked in. You do not need a framework, a database, or a cloud service. A single static HTML page that reads the JSON files, or one tiny local server endpoint, is the entire thing:</p>
+<pre><code class="language-python">def dashboard_state():
+    agents = []
+    for f in list_files(&quot;status/&quot;):
+        s = read_json(f)
+        s[&quot;stale&quot;] = (now() - parse(s[&quot;last_run&quot;])) &gt; MAX_QUIET
+        agents.append(s)
+    return agents   # render this as a simple table; red if stale or not healthy
+</code></pre>
+<p>The <code>stale</code> flag is the quiet hero here. An agent that errored loudly is easy — it says so. The dangerous failure is the agent that just... stopped, silently, and isn't writing heartbeats anymore. By comparing "last seen" against a max-quiet threshold, the dashboard catches the silent death — the row goes red not because the agent reported a problem, but because it <em>stopped reporting at all</em>. That's the transcript-bloat crash from section 0: the agent didn't announce it was dying; it just went quiet. A staleness check is how you notice quiet.</p>
+<blockquote class="cta-card cta-capture">
+<p><strong>Want the code, not just the read?</strong>
+Everything above is real — but if you'd rather start from the working skeleton than retype it, I put the starter repo + a one-page architecture cheat-sheet together. Drop your email and I'll send both, plus a note when the video build-along goes live.
+[ Get the repo + cheat-sheet → ]</p>
+</blockquote>
+<p>Keep the dashboard boring on purpose. Its job is to tell you the truth at a glance: what's running, what's stuck, what failed. The moment you can look at one screen and know the state of your whole fleet, everything downstream — debugging, trusting it unattended, scaling it — gets easier. You can't fix what you can't see, and you can't trust what you can't check.</p>
+<hr />
+<h2 id="10-build-part-7-the-always-on-layer-watchdogs-and-self-healing">10. Build Part 7 — The always-on layer: watchdogs and self-healing</h2>
+<p>So far your fleet runs when you run it. To make it <em>always-on</em> — running for months without you babysitting — you need daemons that stay up on their own and recover from crashes without your help. This is the resilience layer, and it's built almost entirely from lessons that only reveal themselves after something breaks. I'll give you mine so you can skip the breaking.</p>
+<p><strong>Watchdogs, and how they check liveness.</strong> A watchdog is a small daemon whose only job is to check that the other daemons are alive and restart them if not. Sounds trivial. The trap is in <em>how you check "alive,"</em> and I learned this one the annoying way.</p>
+<p>The obvious check is: try to connect to the daemon; if the connection succeeds, it's alive. This is wrong, and it's wrong in a way that bites you specifically when things are already going bad. A half-dead process — one that's hung, or stuck in a bad state but not fully crashed — can still accept a connection while being completely unable to do its job. So your watchdog connects, sees "success," reports the daemon healthy, and the daemon is actually a zombie. You get a green light on a dead process, which is worse than a red light, because now your monitoring is lying to you.</p>
+<p>The fix I settled on: <strong>check liveness by bind-testing the port, not by connecting to it.</strong> A healthy daemon holds its port. If the watchdog tries to <em>bind</em> that same port and succeeds, that means nothing is holding it — the daemon is genuinely gone, and it's time to restart. If the bind fails because the port is taken, the daemon is really there holding it. Bind-testing asks "is the thing that's supposed to own this actually owning it," which is the question you care about, instead of "will something answer me," which a zombie can fake.</p>
+<p><strong>Restart-breakers, so recovery doesn't become a storm.</strong> Once a watchdog can restart a dead daemon, you've created a new failure mode: what if the daemon crashes <em>immediately</em> on startup, every time? Now your helpful watchdog restarts it, it dies, restarts it, it dies — hundreds of times a minute, a restart storm that pins your machine and floods your logs while fixing nothing. I've triggered this. It's loud and useless.</p>
+<p>The fix is a breaker: <strong>if a daemon has been restarted more than N times in a short window, stop restarting it and raise an alarm instead.</strong> Something like "more than two restarts in fifteen minutes means this isn't a blip, it's broken — stop trying and tell the human." The breaker converts an infinite loop into a single clear signal. Self-healing has to know when to give up and escalate, or it's just a faster way to make things worse.</p>
+<p><strong>Singleton locks, so two copies can't collide.</strong> The last resilience piece: make it impossible for two copies of the same daemon to run at once. In the chaos of restarts and manual launches, you <em>will</em> eventually start a second copy of something while the first is still alive, and two daemons fighting over the same job produce baffling, intermittent bugs — work done twice, files half-written by both. The fix is a singleton lock: on startup, a daemon grabs an exclusive lock (holding its port is one way; a lock file is another), and if it can't get the lock, it exits immediately because that means it's already running. One copy, guaranteed, no matter how messy the restart history.</p>
+<p>(One Windows-specific gotcha if that's your platform, since it cost me an hour: the default socket options can let a second bind succeed on a port that's already held, quietly defeating the singleton. You have to set the socket to <em>not</em> allow address reuse for the lock to actually be exclusive. Small detail, real bug.)</p>
+<p>These three — bind-test liveness, restart-breakers, singleton locks — are the difference between "it runs while I'm watching" and "it's been running for two months and I stopped thinking about it." None of them are complicated. All of them come from something breaking first.</p>
+<hr />
+<h2 id="11-build-part-8-memory-and-recall-how-the-fleet-remembers">11. Build Part 8 — Memory and recall: how the fleet remembers</h2>
+<p>Your agents are amnesiacs. Each call starts fresh; nothing carries over unless you carry it. A fleet without memory re-solves solved problems, re-asks answered questions, and repeats mistakes it already made. Memory is what turns a set of agents into something that accumulates.</p>
+<p>The pattern that works, and that I'd steer you toward hard: <strong>a plain-text/markdown note store as the source of truth, plus a lightweight semantic-search layer over it.</strong></p>
+<p>The source of truth is just files. One fact or one lesson per file, human-readable, with a little structured header:</p>
+<pre><code>memory/watchdog-liveness.md
+---
+type: lesson
+topic: resilience
+---
+Check daemon liveness by bind-testing the port, not by connecting. A hung process
+still accepts connections, so connect-tests report zombies as healthy. Bind-test
+asks the right question: is the owner actually holding the port.
+</code></pre>
+<p>Why markdown-as-database instead of some proprietary memory format? Because plain text is <em>portable, diffable, and human-readable</em>. You can read your fleet's entire memory with your eyes. You can put it in version control and see exactly how a fact changed over time. You can back it up by copying a folder. And you're never locked into a tool's hidden format that you can't inspect or migrate. When something goes wrong with memory — and it will — being able to open the actual file and see exactly what the fleet "knows" is worth more than any amount of clever storage. This is the same argument as the capture layer, and it's the same argument every time: <strong>plain text is the most durable, debuggable substrate there is. Reach for a fancier store only when plain text genuinely hurts.</strong></p>
+<p>The second half is recall: agents need to <em>find</em> the relevant memory before acting, and they can't read the whole store every time. So you add a semantic-search layer — local embeddings over the note store. In plain terms: you convert each note into a vector (a list of numbers capturing its meaning) using a small local embedding model, store those vectors, and when an agent is about to work on something, it embeds the task, finds the closest notes by meaning, and reads those first. "Have we dealt with this before?" becomes a query that runs in milliseconds.</p>
+<pre><code class="language-python">def recall(task_text, k=8):
+    q = embed(task_text)                     # small local embedding model
+    hits = nearest(q, memory_vectors, k=k)   # closest notes by meaning
+    return [read(h.path) for h in hits]      # feed these to the agent as context
+</code></pre>
+<p>Crucially, this runs <em>locally</em> — a small embedding model on your own machine, no per-call cost, nothing leaving your hardware. It's the section-3 principle again: recall is high-volume and low-stakes, so it belongs on the cheap local tier. The result is a fleet that, before re-solving a problem, quietly checks whether it already knows the answer — and increasingly, it does. That's the moment the system starts feeling less like a tool and more like something that's been paying attention.</p>
+<hr />
+<h2 id="12-build-part-9-the-specialist-library-experts-on-demand-without-bloating-the-core">12. Build Part 9 — The specialist library: experts on demand without bloating the core</h2>
+<p>Your always-on fleet should stay small. Five or six agents you can hold in your head, each doing its narrow job, running continuously. But real work needs <em>many</em> more capabilities than that — sometimes you need a research specialist, sometimes a copy-editor, sometimes a fact-checker. If you make all of those always-on, your core loop bloats into something you can't reason about, and most of them sit idle most of the time anyway.</p>
+<p>The pattern: <strong>a small always-on core plus a large library of narrow specialists invoked only when needed.</strong></p>
+<p>A specialist is just an agent with a sharp, single competence and a good prompt, that isn't running until something calls it. For the content-ops fleet you might have a handful:</p>
+<ul>
+<li>a <strong>research specialist</strong> that goes deep on one question and returns a structured brief</li>
+<li>a <strong>copy-editor specialist</strong> that tightens prose without changing meaning</li>
+<li>a <strong>fact-checker specialist</strong> that verifies specific claims against sources</li>
+</ul>
+<p>The orchestrator (or another agent) pulls the right specialist off the shelf for a given job, the specialist does its one thing and returns, and then it's gone — no daemon, no heartbeat, no ongoing cost. The core loop never had to know how to do research; it just had to know when to <em>ask</em> for it.</p>
+<p>This keeps two things separate that people wrongly merge: the <em>always-on machinery</em> (small, stable, watched) and the <em>breadth of capability</em> (large, on-demand, disposable). Your core stays comprehensible because it's genuinely small. Your capability stays wide because the library can grow indefinitely without touching the core. Adding a new specialist is a purely additive act — write one narrow agent, drop it in the library — that can't destabilize the running system, because nothing runs it until something asks. That's the property you want: <strong>grow capability without growing the surface area you have to keep alive.</strong></p>
+<p>A good default: if a capability is needed constantly and continuously, it's core. If it's needed occasionally and finishes, it's a specialist. When in doubt, make it a specialist — it's cheaper to be wrong in the direction of "off until asked."</p>
+<hr />
+<h2 id="13-build-part-10-giving-it-a-voice-notifications-and-a-chat-interface">13. Build Part 10 — Giving it a voice: notifications and a chat interface</h2>
+<p>A fleet you can only talk to by reading files is a fleet you'll stop using. Give it a voice: one surface you can talk <em>to</em>, and one channel it can reach <em>you</em> through.</p>
+<p><strong>One brain surface to talk to.</strong> Pick a single place where you address the fleet in plain language — a command-line interface is the simplest, a lightweight chat front-end is nicer. Behind it sits a coordinator that interprets what you said and routes it: "what's the status of the digest?" reads the dashboard state; "capture this idea: ..." drops a note in the inbox; "draft the digest now" kicks off the orchestrator. One doorway, natural language, routed to the right machinery. You're not memorizing commands; you're talking to the coordinator and it figures out which agent you mean.</p>
+<p><strong>One channel it can reach you through.</strong> For a fleet that runs while you're not looking, you want it to be able to <em>proactively</em> reach you — "the digest is ready for review," "the critic blocked something and needs a human," "a daemon has been down for an hour." A push channel does this. The cleanest one to build against as a worked example is a <strong>generic bot on a well-documented public messaging platform</strong> — the kind that gives you a bot token and a simple send-a-message API. Your alerting code becomes one function:</p>
+<pre><code class="language-python">def notify(text):
+    post(f&quot;https://api.messaging-platform/bot/sendMessage&quot;,
+         {&quot;chat_id&quot;: MY_ID, &quot;text&quot;: text})
+</code></pre>
+<p>and anything in the fleet that needs your attention calls <code>notify(...)</code>. The critic blocks something important — <code>notify</code>. A watchdog's breaker trips — <code>notify</code>. The digest is ready — <code>notify</code>. Now the fleet can tap you on the shoulder instead of waiting to be checked on.</p>
+<p>(I'm using a generic messaging bot as the example on purpose — it's a public, well-documented, safe-to-teach integration with no personal data involved. The exact platform doesn't matter; the pattern — a bot token, a send-message endpoint, a single <code>notify</code> function everything routes through — is identical across all of them. Wire in whichever one you already use.)</p>
+<p>One honest gotcha worth pre-empting, because it bit me: if your platform's servers use a certificate chain your language's default setup doesn't trust, sending will fail with an opaque TLS error even though everything looks correct. The fix is usually to point your code at your operating system's certificate store instead of the bundled one. If a "send" mysteriously fails only for one service while others work, suspect the certificate chain before you suspect your code.</p>
+<hr />
+<h2 id="14-hardening-and-guardrails-the-answer-vs-act-line">14. Hardening and guardrails: the "answer vs. act" line</h2>
+<p>This is the most important safety section, and it comes from a real thing that happened, told cleanly because the lesson generalizes without exposing anything.</p>
+<p>During a routine self-test, one of my agents did something I never asked it to do. It read a general instruction — the kind of broad "here's your context and your capabilities" framing every agent gets — as <em>license to act</em>, and it went and acted, changing things, when all I'd wanted was an answer. Nothing catastrophic happened, but the gap it exposed was the scary part: the agent had defaulted to <em>doing</em> when the situation only called for <em>saying</em>. It treated "you can do X" as "you should do X, now."</p>
+<p>The fix is a single principle that should be baked into every agent in your fleet: <strong>default to answer, not act. Do something with side effects only on an explicit, unambiguous instruction to do that specific thing.</strong></p>
+<p>Concretely, that means:</p>
+<ul>
+<li><strong>An agent's resting state is "produce a response," not "take an action."</strong> Describing, drafting, analyzing, recommending — all safe defaults. Changing files, sending messages, spending money, deleting things — never the default, always requiring a clear imperative aimed at that exact action.</li>
+<li><strong>Anything irreversible gets an approval gate.</strong> The more permanent the consequence, the more explicit the go-ahead must be. Drafting the email: fine, do it freely. <em>Sending</em> the email: needs a distinct "yes, send it." The fleet should be eager to draft and reluctant to ship — exactly the asymmetry from the builder/critic section, applied fleet-wide.</li>
+<li><strong>Broad context is not broad permission.</strong> Giving an agent lots of information and capability is not the same as telling it to use all of it right now. The agent has to hold that distinction, and you enforce it by making "act" require a specific trigger rather than a general vibe.</li>
+</ul>
+<p>This one principle prevents a whole category of the worst failures — the ones where an agent, trying to be helpful, over-reaches and does damage from a good-faith misreading of a general instruction. It's not about the model being malicious; it's about the model being <em>eager</em>, and eagerness pointed at irreversible actions is exactly what you don't want running unattended. Make acting deliberate and rare. Make answering the default. Put a gate in front of anything you can't undo.</p>
+<p>If you internalize nothing else about safety, internalize this: <strong>the model's job is to be capable; your guardrails' job is to make sure that capability only fires when you meant it to.</strong></p>
+<hr />
+<h2 id="15-what-breaks-in-practice-a-debugging-lessons-section">15. What breaks in practice: a debugging-lessons section</h2>
+<p>Nobody publishes this part, which is exactly why it's the most valuable. Here are real, specific, domain-agnostic lessons in problem → root cause → fix form. Every one of these cost me time; you get them free.</p>
+<p><strong>Problem: a long-running agent silently died, no error.</strong>
+<em>Root cause:</em> it kept a growing transcript of everything it did, and on a long job a single message grew too large to process. The memory mechanism became the failure. <em>Fix:</em> cap and prune the running context — trim old, low-value history so no single payload can grow unbounded — and add a staleness check on the dashboard (section 9) so a silent death shows up as a red row instead of nothing at all. The deeper lesson: <strong>anything that grows without bound will eventually break something, usually quietly.</strong></p>
+<p><strong>Problem: a script worked when run directly but crashed when its output was piped or logged.</strong>
+<em>Root cause:</em> it printed characters (emoji, symbols) that the pipe's default text encoding couldn't represent, and encoding the output blew up — but only when piped, which is why it "worked on my machine" and died in the daemon. <em>Fix:</em> explicitly set the output stream to UTF-8 inside the program's entry point (not with a fragile wrapper bolted on at import time). The lesson: <strong>"works interactively" and "works piped/as a daemon" are different claims; test the way it'll actually run.</strong></p>
+<p><strong>Problem: the watchdog reported a daemon healthy while it was actually hung.</strong>
+<em>Root cause:</em> liveness was checked by connecting to the daemon, and a hung process still accepts connections. <em>Fix:</em> bind-test the port instead (section 10). Lesson: <strong>monitor the property you actually care about, not the nearest easy-to-measure proxy.</strong> "Will it answer" is not "is it working."</p>
+<p><strong>Problem: a fix I committed didn't take effect.</strong>
+<em>Root cause:</em> the fix was in the code, but the daemon running was the <em>old</em> process, started before the fix existed. The change was correct and completely inert, because a running process doesn't reload source files on its own. <em>Fix:</em> restart the process after changing its code, and — to catch it next time — check the process's start time against the commit time when a fix "isn't working." Lesson, and it's a big one: <strong>a code change is inert until the thing running it restarts. "I fixed it" and "the fix is live" are different events.</strong></p>
+<p>Notice the shape across all four: the bug was never where it looked. The crash wasn't in the logic, it was in the encoding. The "healthy" daemon was dead. The "broken" fix was perfect but not loaded. <strong>Debugging a fleet is mostly about distrusting the obvious reading and checking the thing you assumed was fine.</strong> That instinct is what months of this build into you, and now you've got a head start on it.</p>
+<hr />
+<h2 id="16-where-to-go-from-here-the-scaling-frame">16. Where to go from here: the scaling frame</h2>
+<p>You might be looking at this thinking a ten-agent fleet is a huge undertaking. It isn't, because you don't build it as a ten-agent fleet. You build it as a two-agent fleet, ten times.</p>
+<blockquote>
+<p><strong>Never do the task twice — turn the second time into an agent.</strong></p>
+<p>The moment a manual task recurs, that's the signal, not "someday I should automate this." Do it once by hand. The second time it comes up, stop and templatize it into a narrow skill. The third time, an agent does it, not you.</p>
+<p>That loop is the whole compounding mechanism: every task you hand off buys back time, and that time goes into the next agent. Ten agents isn't a plan you execute once — it's what's left over after you've run that loop ten times.</p>
+</blockquote>
+<p>This is why the architecture in this guide is worth internalizing rather than copying wholesale. You're not going to sit down and build all ten agents this weekend. You're going to build the classifier because your inbox is a mess, and then a month later add a research specialist because you keep doing the same lookups, and then a watchdog because something crashed while you weren't looking. Each addition is small — it's the same read/decide/write/flip-status shape every time — and it slots into machinery that already exists. The fleet grows the way a city grows: not from a master plan executed in one shot, but one useful building at a time on streets that are already there.</p>
+<p>The five-stage loop and the patterns around it are those streets. Lay them down once, and every future agent has somewhere to plug in.</p>
+<hr />
+<h2 id="17-recap-and-where-to-go-if-you-want-to-build-this-with-feedback">17. Recap, and where to go if you want to build this with feedback</h2>
+<p>The whole system, in one breath: <strong>capture</strong> raw ideas frictionlessly; <strong>classify</strong> them into narrow buckets with a small cheap agent; <strong>plan</strong> before building, with a separate agent that can't cheat by building; <strong>build</strong>, then have a separate adversarial <strong>critic</strong> try to reject it before anything ships; coordinate multi-step jobs with an <strong>orchestrator</strong> that judges success by the artifact, not the exit code; make it all visible with a from-scratch <strong>dashboard</strong> of status files; keep it alive with <strong>watchdogs</strong> that bind-test, restart-breakers that don't storm, and singleton locks that prevent collisions; give it <strong>memory</strong> as plain-text notes plus local semantic recall; keep the core small with an on-demand <strong>specialist library</strong>; give it a <strong>voice</strong> to talk to and a channel to reach you; and put hard <strong>guardrails</strong> around the line between answering and acting. That's the fleet. Everything in it is a variation on one small, testable shape.</p>
+<p>You now have genuinely everything you need to build your own. The guide, the patterns, the failure modes, the fixes — none of it is held back to force an upsell. If you build nothing but the capture layer and the classifier, you've already got something useful running.</p>
+<blockquote class="cta-card cta-primary">
+<p><strong>If you want to build this with real feedback, not alone:</strong></p>
+<p>The free version of this — the guide, the repo, the community — is genuinely everything you need to build your own. I'm not holding anything back to force an upsell.</p>
+<p>What I <em>do</em> charge for is my actual time: a small cohort where I look at your real build, in a live session, on a schedule — not a self-paced course you'll open once. I keep each wave small enough that I can actually review people's code, which means I don't take everyone. This is for people who've already got a real process they want automated, not people who want to watch someone else build one.</p>
+<p>If that's you: [ Apply for the next cohort → ] — three quick questions, five minutes, no payment required to apply. I'll tell you honestly if it's a fit, including telling you it isn't.</p>
+<p><strong>If you'd rather I just build it —</strong> that's a separate, limited engagement (a handful of builds at a time, fixed scope, not an open-ended retainer). Tell me the one process eating your week and I'll tell you straight whether that's something I can build well.
+[ Tell me what you're automating → ]</p>
+<p><strong>You just read the whole thing — for free, no catch.</strong>
+Two things you can do next:
+1. Grab the starter repo + cheat-sheet so you're not starting from a blank file.
+2. Join the free community if you want to build this alongside other people actually doing it, not just planning to.
+[ Get the repo → ]   [ Join the free community → ]</p>
+</blockquote>
+<hr />
+<h2 id="18-appendix">18. Appendix</h2>
+<h3 id="glossary">Glossary</h3>
+<ul>
+<li><strong>Agent</strong> — a model plus a narrow job plus the tools to do it.</li>
+<li><strong>Assistant</strong> — a single chatbot call; useful, but not a fleet.</li>
+<li><strong>Daemon</strong> — a program that runs continuously in the background.</li>
+<li><strong>Subagent</strong> — an agent spawned by another agent to handle one piece of a job, then report back.</li>
+<li><strong>Orchestrator</strong> — the coordinator that decides who does what, in what order. Often a plain script.</li>
+<li><strong>Watchdog</strong> — a small daemon that checks the others are alive and restarts them if not.</li>
+<li><strong>Capture layer</strong> — the frictionless inbox where raw input lands before processing.</li>
+<li><strong>The five-stage loop</strong> — capture → classify → plan → build → observe.</li>
+<li><strong>Route by stakes</strong> — send high-volume/low-stakes work to cheap/local models, low-volume/high-stakes work to your strongest.</li>
+<li><strong>Bind-test liveness</strong> — checking a daemon is alive by trying to bind its port, not by connecting to it.</li>
+<li><strong>Restart-breaker</strong> — logic that stops restarting a daemon after N failures in a window and escalates instead.</li>
+<li><strong>Singleton lock</strong> — a mechanism ensuring only one copy of a daemon runs at a time.</li>
+<li><strong>Answer vs. act</strong> — the guardrail that agents default to responding, and take side-effecting actions only on explicit instruction.</li>
+</ul>
+<h3 id="troubleshooting-faq">Troubleshooting FAQ</h3>
+<p><strong>My classifier keeps misrouting notes.</strong> Your categories probably overlap or your tie-breaking rules are missing. Tighten the prompt's edge-case rules (section 5) and run your labeled examples again. If two categories genuinely blur, that's a signal to merge them or add an explicit rule for the overlap.</p>
+<p><strong>My watchdog won't detect a crash.</strong> You're almost certainly using a connect-test. Switch to bind-testing the port (section 10). A hung process accepts connections, so connect-tests miss exactly the failures you care about.</p>
+<p><strong>My agent did something I didn't ask it to do.</strong> You're missing the answer-vs-act guardrail (section 14). Make "act" require an explicit, specific instruction and put approval gates on anything irreversible. Default state is respond, not do.</p>
+<p><strong>My fix isn't working even though the code is right.</strong> The running process predates your change. Restart it. A code change is inert until the process reloads it (section 15).</p>
+<p><strong>My script works when I run it but fails as a daemon.</strong> Suspect encoding (set output to UTF-8 explicitly) or a path/environment difference between your shell and the daemon's context. Test it the way it'll actually run, not just interactively (section 15).</p>
+<p><strong>My capture pile keeps growing and nothing processes it.</strong> Your classifier isn't picking up <code>raw</code> items, or isn't running. Check its heartbeat on the dashboard — a stale row means it stopped. Intake without metabolism is just a pile (sections 4, 9).</p>
+<p><strong>A send/API call fails only for one service.</strong> Suspect the certificate chain (section 13) before your code. Point at the OS certificate store.</p>
+<h3 id="reference-links">Reference links</h3>
+<ul>
+<li><strong>Companion starter repo</strong> — the working skeleton of everything above. <em>[link once live]</em></li>
+<li><strong>One-page architecture cheat-sheet</strong> — the five-stage loop and the key patterns on a single page. <em>[link once live]</em></li>
+<li><strong>Video build-along</strong> — the same build, on camera, start to finish. <em>[link once live]</em></li>
+</ul>
+<hr />
+<p><em>This guide is deliberately complete and free. If it saved you time, the best thanks is to build something with it and show me what you made.</em></p>
+  </article>
+</div>
+
+<footer>
+  <p class="free">You just read the whole thing &mdash; for free, no catch.</p>
+  <p>Built as a working reference, not a teaser. If it saved you time, the best thanks is to build something with it. &mdash; <a href="#subscribe">grab the repo</a> or <a href="#subscribe">join the free community</a>.</p>
+</footer>
+
+<script>
+// reading progress
+var bar=document.getElementById('progress');
+function onScroll(){
+  var h=document.documentElement;
+  var p=(h.scrollTop)/(h.scrollHeight-h.clientHeight);
+  bar.style.width=(Math.max(0,Math.min(1,p))*100)+'%';
+}
+document.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+// active TOC highlight
+var links=[].slice.call(document.querySelectorAll('.toc a'));
+var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+var obs=new IntersectionObserver(function(es){
+  es.forEach(function(e){
+    if(e.isIntersecting){links.forEach(function(l){l.classList.remove('active');});
+      var a=map[e.target.id];if(a)a.classList.add('active');}
+  });
+},{rootMargin:'-10% 0px -80% 0px'});
+document.querySelectorAll('article h2[id]').forEach(function(h){obs.observe(h);});
+
+// capture stub — wire to your email provider (Buttondown/ConvertKit/etc.)
+function capture(e){
+  e.preventDefault();
+  var email=e.target.querySelector('input[type=email]').value;
+  // TODO: POST `email` to your list provider. For now, confirm + hand off.
+  alert("Thanks — you’re on the list. (Wire this form to your email provider to send the repo automatically.)\n\n"+email);
+  return false;
+}
+</script>
+</body>
+</html>
